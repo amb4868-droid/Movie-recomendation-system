@@ -1,0 +1,124 @@
+import pandas as pd
+import joblib
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+print("="*50)
+print("TRAINING MOVIE AI")
+print("="*50)
+
+# Load dataset
+df = pd.read_csv("movies_new.csv")
+
+# Replace missing values
+df["tags"] = df["tags"].fillna("")
+df["genres"] = df["genres"].fillna("")
+df["avg_rating"] = df["avg_rating"].fillna(0)
+df["num_ratings"] = df["num_ratings"].fillna(0)
+
+# Combine genres and tags
+df["content"] = df["genres"] + " " + df["tags"]
+
+print("Creating TF-IDF vectors...")
+
+vectorizer = TfidfVectorizer(stop_words="english")
+
+movie_matrix = vectorizer.fit_transform(df["content"])
+
+print("Calculating similarity...")
+
+similarity = cosine_similarity(movie_matrix)
+
+joblib.dump(vectorizer, "model/tfidf.pkl")
+joblib.dump(movie_matrix, "model/movie_matrix.pkl")
+joblib.dump(similarity, "model/similarity.pkl")
+joblib.dump(df, "model/movies.pkl")
+
+print("\nTraining Complete!")
+print("Movies:", len(df))
+print("Vocabulary Size:", len(vectorizer.vocabulary_))
+
+#This code is only for training the AI model
+
+import pandas as pd
+
+print("=" * 50)
+print("MOVIE DATASET ANALYZER")
+print("=" * 50)
+
+# Load the NEW dataset
+df = pd.read_csv("movies_new.csv")
+
+print("\nDataset Loaded Successfully!")
+
+print("\nTotal Movies:", len(df))
+
+print("\nColumn Names:")
+for column in df.columns:
+    print("-", column)
+
+print("\nFirst 5 Rows:")
+print(df.head())
+
+print("\nDataset Information:")
+print(df.info())
+
+#This code is only for analyzing and inspecting the dataset
+
+import joblib
+from sklearn.metrics.pairwise import cosine_similarity
+
+print("=" * 50)
+print("🎬 AI MOVIE RECOMMENDATION")
+print("=" * 50)
+
+# Load AI Model
+vectorizer = joblib.load("model/tfidf.pkl")
+movie_matrix = joblib.load("model/movie_matrix.pkl")
+movies = joblib.load("model/movies.pkl")
+
+# ------------------------------
+# Ask Questions
+# ------------------------------
+
+genre = input("Favorite Genre: ")
+mood = input("Current Mood: ")
+year = input("Preferred Year (or press Enter): ")
+rating = input("Minimum Rating (0-5): ")
+keywords = input("Keywords (Space, Mafia, Love...): ")
+
+# Combine answers
+query = f"{genre} {mood} {keywords}"
+
+# Convert into TF-IDF vector
+user_vector = vectorizer.transform([query])
+
+# Compare with all movies
+scores = cosine_similarity(user_vector, movie_matrix)[0]
+
+# Save scores
+movies["score"] = scores
+
+# Filter by year
+if year.strip() != "":
+    movies = movies[movies["year"] >= float(year)]
+
+# Filter by rating
+if rating.strip() != "":
+    movies = movies[movies["avg_rating"] >= float(rating)]
+
+# Sort
+movies = movies.sort_values("score", ascending=False)
+
+print("\nTop 10 Recommended Movies\n")
+
+for _, movie in movies.head(10).iterrows():
+    print("=" * 50)
+    print("Title :", movie["title"])
+    print("Year :", movie["year"])
+    print("Genre :", movie["genres"])
+    print("Rating :", round(movie["avg_rating"],2))
+    print("Tags :", movie["tags"])
+
+This code is for the movie recommendation (prediction) stage.
